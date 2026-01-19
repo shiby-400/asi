@@ -1,0 +1,607 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>每日体重记录</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+        }
+        
+        body {
+            background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+            color: #333;
+            line-height: 1.6;
+            padding: 20px 10px;
+            min-height: 100vh;
+        }
+        
+        .container {
+            max-width: 500px;
+            margin: 0 auto;
+        }
+        
+        header {
+            text-align: center;
+            margin-bottom: 25px;
+            padding-bottom: 15px;
+            border-bottom: 1px solid rgba(0, 0, 0, 0.1);
+        }
+        
+        h1 {
+            color: #2c3e50;
+            font-size: 1.8rem;
+            margin-bottom: 5px;
+        }
+        
+        .subtitle {
+            color: #7f8c8d;
+            font-size: 0.95rem;
+        }
+        
+        .card {
+            background-color: white;
+            border-radius: 16px;
+            padding: 20px;
+            margin-bottom: 20px;
+            box-shadow: 0 6px 15px rgba(0, 0, 0, 0.08);
+            transition: transform 0.3s ease;
+        }
+        
+        .card:hover {
+            transform: translateY(-3px);
+        }
+        
+        .input-section {
+            text-align: center;
+        }
+        
+        .input-group {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin: 15px 0;
+        }
+        
+        .weight-input {
+            width: 160px;
+            padding: 15px 20px;
+            font-size: 1.8rem;
+            text-align: center;
+            border: 2px solid #e0e0e0;
+            border-radius: 12px;
+            background-color: #f9f9f9;
+            color: #2c3e50;
+            outline: none;
+            transition: all 0.3s;
+        }
+        
+        .weight-input:focus {
+            border-color: #3498db;
+            background-color: white;
+            box-shadow: 0 0 0 3px rgba(52, 152, 219, 0.2);
+        }
+        
+        .unit {
+            font-size: 1.5rem;
+            margin-left: 10px;
+            color: #7f8c8d;
+            font-weight: 500;
+        }
+        
+        .record-btn {
+            background: linear-gradient(135deg, #3498db, #2980b9);
+            color: white;
+            border: none;
+            padding: 16px 30px;
+            font-size: 1.1rem;
+            border-radius: 12px;
+            cursor: pointer;
+            width: 100%;
+            margin-top: 10px;
+            font-weight: 600;
+            letter-spacing: 1px;
+            transition: all 0.3s;
+            box-shadow: 0 4px 10px rgba(52, 152, 219, 0.3);
+        }
+        
+        .record-btn:hover, .record-btn:active {
+            background: linear-gradient(135deg, #2980b9, #1c5a7a);
+            transform: translateY(-2px);
+            box-shadow: 0 6px 12px rgba(52, 152, 219, 0.4);
+        }
+        
+        .record-btn:active {
+            transform: translateY(0);
+        }
+        
+        .time-display {
+            font-size: 0.9rem;
+            color: #7f8c8d;
+            margin-top: 10px;
+            text-align: center;
+        }
+        
+        .chart-section {
+            position: relative;
+        }
+        
+        .chart-title {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 15px;
+        }
+        
+        .chart-title h2 {
+            font-size: 1.4rem;
+            color: #2c3e50;
+        }
+        
+        .time-filter {
+            display: flex;
+            background-color: #f1f5f9;
+            border-radius: 10px;
+            padding: 4px;
+        }
+        
+        .filter-btn {
+            padding: 8px 15px;
+            border: none;
+            background: transparent;
+            border-radius: 8px;
+            color: #64748b;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+        
+        .filter-btn.active {
+            background-color: white;
+            color: #3498db;
+            box-shadow: 0 2px 5px rgba(0, 0, 0, 0.1);
+        }
+        
+        .chart-container {
+            height: 280px;
+            position: relative;
+        }
+        
+        .records-section h2 {
+            font-size: 1.4rem;
+            color: #2c3e50;
+            margin-bottom: 15px;
+        }
+        
+        .records-list {
+            max-height: 250px;
+            overflow-y: auto;
+        }
+        
+        .record-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 15px 0;
+            border-bottom: 1px solid #f0f0f0;
+        }
+        
+        .record-item:last-child {
+            border-bottom: none;
+        }
+        
+        .record-weight {
+            font-size: 1.5rem;
+            font-weight: 600;
+            color: #2c3e50;
+        }
+        
+        .record-time {
+            font-size: 0.9rem;
+            color: #7f8c8d;
+        }
+        
+        .record-date {
+            font-size: 0.85rem;
+            color: #95a5a6;
+            margin-top: 3px;
+        }
+        
+        .empty-state {
+            text-align: center;
+            padding: 30px 0;
+            color: #95a5a6;
+        }
+        
+        .empty-state p {
+            margin-top: 10px;
+        }
+        
+        .delete-btn {
+            background-color: #fee;
+            color: #e74c3c;
+            border: none;
+            border-radius: 8px;
+            width: 36px;
+            height: 36px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+        
+        .delete-btn:hover {
+            background-color: #fdd;
+        }
+        
+        @media (max-width: 480px) {
+            .card {
+                padding: 15px;
+            }
+            
+            .weight-input {
+                font-size: 1.6rem;
+                width: 140px;
+            }
+            
+            .chart-container {
+                height: 240px;
+            }
+        }
+        
+        /* 自定义滚动条 */
+        ::-webkit-scrollbar {
+            width: 5px;
+        }
+        
+        ::-webkit-scrollbar-track {
+            background: #f1f1f1;
+            border-radius: 10px;
+        }
+        
+        ::-webkit-scrollbar-thumb {
+            background: #c1c1c1;
+            border-radius: 10px;
+        }
+        
+        ::-webkit-scrollbar-thumb:hover {
+            background: #a8a8a8;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>每日体重记录</h1>
+            <p class="subtitle">记录体重变化，追踪健康趋势</p>
+        </header>
+        
+        <section class="card input-section">
+            <h2>记录今日体重</h2>
+            <div class="input-group">
+                <input type="number" step="0.1" class="weight-input" id="weightInput" placeholder="0.0">
+                <span class="unit">kg</span>
+            </div>
+            <div class="time-display" id="timeDisplay">今天：<span id="currentTime"></span></div>
+            <button class="record-btn" id="recordBtn">记录体重</button>
+        </section>
+        
+        <section class="card chart-section">
+            <div class="chart-title">
+                <h2>体重趋势</h2>
+                <div class="time-filter">
+                    <button class="filter-btn active" data-period="day">日</button>
+                    <button class="filter-btn" data-period="week">周</button>
+                    <button class="filter-btn" data-period="month">月</button>
+                </div>
+            </div>
+            <div class="chart-container">
+                <canvas id="weightChart"></canvas>
+            </div>
+        </section>
+        
+        <section class="card records-section">
+            <h2>最近记录</h2>
+            <div class="records-list" id="recordsList">
+                <!-- 记录会在这里动态生成 -->
+                <div class="empty-state">
+                    <div style="font-size: 2.5rem; opacity: 0.5;">⚖️</div>
+                    <p>暂无记录，开始记录您的体重吧</p>
+                </div>
+            </div>
+        </section>
+    </div>
+
+    <script>
+        // 初始化变量
+        let weightRecords = JSON.parse(localStorage.getItem('weightRecords')) || [];
+        let currentChart = null;
+        let currentPeriod = 'day';
+        
+        // 初始化时间显示
+        function updateTime() {
+            const now = new Date();
+            const dateStr = now.toLocaleDateString('zh-CN', { 
+                year: 'numeric', 
+                month: '2-digit', 
+                day: '2-digit' 
+            });
+            const timeStr = now.toLocaleTimeString('zh-CN', { 
+                hour: '2-digit', 
+                minute: '2-digit' 
+            });
+            document.getElementById('currentTime').textContent = `${dateStr} ${timeStr}`;
+        }
+        
+        // 更新记录列表
+        function updateRecordsList() {
+            const recordsList = document.getElementById('recordsList');
+            
+            if (weightRecords.length === 0) {
+                recordsList.innerHTML = `
+                    <div class="empty-state">
+                        <div style="font-size: 2.5rem; opacity: 0.5;">⚖️</div>
+                        <p>暂无记录，开始记录您的体重吧</p>
+                    </div>
+                `;
+                return;
+            }
+            
+            // 按时间倒序排列记录
+            const sortedRecords = [...weightRecords].sort((a, b) => new Date(b.timestamp) - new Date(a.timestamp));
+            
+            recordsList.innerHTML = sortedRecords.map(record => {
+                const date = new Date(record.timestamp);
+                const dateStr = date.toLocaleDateString('zh-CN', { 
+                    year: 'numeric', 
+                    month: '2-digit', 
+                    day: '2-digit' 
+                });
+                const timeStr = date.toLocaleTimeString('zh-CN', { 
+                    hour: '2-digit', 
+                    minute: '2-digit' 
+                });
+                
+                return `
+                    <div class="record-item" data-id="${record.id}">
+                        <div>
+                            <div class="record-weight">${record.weight} kg</div>
+                            <div class="record-time">${timeStr}</div>
+                            <div class="record-date">${dateStr}</div>
+                        </div>
+                        <button class="delete-btn" onclick="deleteRecord('${record.id}')">×</button>
+                    </div>
+                `;
+            }).join('');
+        }
+        
+        // 添加新记录
+        function addRecord() {
+            const weightInput = document.getElementById('weightInput');
+            const weight = parseFloat(weightInput.value);
+            
+            if (isNaN(weight) || weight <= 0 || weight > 300) {
+                alert('请输入有效的体重值 (0-300 kg)');
+                return;
+            }
+            
+            const newRecord = {
+                id: Date.now().toString(),
+                weight: weight,
+                timestamp: new Date().toISOString()
+            };
+            
+            weightRecords.push(newRecord);
+            localStorage.setItem('weightRecords', JSON.stringify(weightRecords));
+            
+            weightInput.value = '';
+            weightInput.focus();
+            
+            updateRecordsList();
+            updateChart();
+            
+            // 显示成功提示
+            const btn = document.getElementById('recordBtn');
+            const originalText = btn.textContent;
+            btn.textContent = '✓ 记录成功';
+            btn.style.background = 'linear-gradient(135deg, #2ecc71, #27ae60)';
+            
+            setTimeout(() => {
+                btn.textContent = originalText;
+                btn.style.background = 'linear-gradient(135deg, #3498db, #2980b9)';
+            }, 1500);
+        }
+        
+        // 删除记录
+        function deleteRecord(id) {
+            if (confirm('确定要删除这条记录吗？')) {
+                weightRecords = weightRecords.filter(record => record.id !== id);
+                localStorage.setItem('weightRecords', JSON.stringify(weightRecords));
+                updateRecordsList();
+                updateChart();
+            }
+        }
+        
+        // 根据选择的时间周期计算平均值
+        function calculateAverages(period) {
+            const averages = {};
+            
+            weightRecords.forEach(record => {
+                const date = new Date(record.timestamp);
+                let key;
+                
+                if (period === 'day') {
+                    // 按天分组：YYYY-MM-DD
+                    key = date.toISOString().split('T')[0];
+                } else if (period === 'week') {
+                    // 按周分组：YYYY-Www
+                    const year = date.getFullYear();
+                    const firstDayOfYear = new Date(year, 0, 1);
+                    const pastDaysOfYear = (date - firstDayOfYear) / 86400000;
+                    const weekNumber = Math.ceil((pastDaysOfYear + firstDayOfYear.getDay() + 1) / 7);
+                    key = `${year}-W${weekNumber.toString().padStart(2, '0')}`;
+                } else if (period === 'month') {
+                    // 按月分组：YYYY-MM
+                    key = date.toISOString().slice(0, 7);
+                }
+                
+                if (!averages[key]) {
+                    averages[key] = { sum: 0, count: 0 };
+                }
+                
+                averages[key].sum += record.weight;
+                averages[key].count += 1;
+            });
+            
+            // 计算平均值并排序
+            const result = Object.keys(averages).map(key => {
+                return {
+                    key,
+                    average: parseFloat((averages[key].sum / averages[key].count).toFixed(1)),
+                    count: averages[key].count
+                };
+            }).sort((a, b) => a.key.localeCompare(b.key));
+            
+            return result;
+        }
+        
+        // 更新图表
+        function updateChart() {
+            const ctx = document.getElementById('weightChart').getContext('2d');
+            const averages = calculateAverages(currentPeriod);
+            
+            // 销毁现有图表
+            if (currentChart) {
+                currentChart.destroy();
+            }
+            
+            if (averages.length === 0) {
+                // 如果没有数据，显示空状态
+                ctx.font = "16px Arial";
+                ctx.fillStyle = "#95a5a6";
+                ctx.textAlign = "center";
+                ctx.fillText("暂无数据，请添加记录", ctx.canvas.width / 2, ctx.canvas.height / 2);
+                return;
+            }
+            
+            const labels = averages.map(item => {
+                if (currentPeriod === 'day') {
+                    // 显示为 MM-DD 格式
+                    const [year, month, day] = item.key.split('-');
+                    return `${month}-${day}`;
+                } else if (currentPeriod === 'week') {
+                    // 显示为 第W周 格式
+                    const [year, week] = item.key.split('-W');
+                    return `第${week}周`;
+                } else if (currentPeriod === 'month') {
+                    // 显示为 YYYY-MM 格式
+                    return item.key.slice(5); // 只显示月份
+                }
+            });
+            
+            const data = averages.map(item => item.average);
+            
+            currentChart = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: labels,
+                    datasets: [{
+                        label: '平均体重 (kg)',
+                        data: data,
+                        borderColor: '#3498db',
+                        backgroundColor: 'rgba(52, 152, 219, 0.1)',
+                        borderWidth: 3,
+                        fill: true,
+                        tension: 0.3,
+                        pointBackgroundColor: '#2980b9',
+                        pointRadius: 5,
+                        pointHoverRadius: 8
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            display: false
+                        },
+                        tooltip: {
+                            mode: 'index',
+                            intersect: false,
+                            callbacks: {
+                                label: function(context) {
+                                    const avg = context.raw;
+                                    const index = context.dataIndex;
+                                    const count = averages[index].count;
+                                    return `平均体重: ${avg} kg (${count}次记录)`;
+                                }
+                            }
+                        }
+                    },
+                    scales: {
+                        x: {
+                            grid: {
+                                display: false
+                            },
+                            ticks: {
+                                maxRotation: 45
+                            }
+                        },
+                        y: {
+                            beginAtZero: false,
+                            grid: {
+                                color: 'rgba(0, 0, 0, 0.05)'
+                            },
+                            ticks: {
+                                callback: function(value) {
+                                    return value + ' kg';
+                                }
+                            }
+                        }
+                    }
+                }
+            });
+        }
+        
+        // 初始化页面
+        function init() {
+            updateTime();
+            setInterval(updateTime, 1000);
+            
+            updateRecordsList();
+            updateChart();
+            
+            // 绑定事件
+            document.getElementById('recordBtn').addEventListener('click', addRecord);
+            
+            document.getElementById('weightInput').addEventListener('keypress', (e) => {
+                if (e.key === 'Enter') {
+                    addRecord();
+                }
+            });
+            
+            // 时间周期筛选
+            document.querySelectorAll('.filter-btn').forEach(btn => {
+                btn.addEventListener('click', function() {
+                    document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+                    this.classList.add('active');
+                    currentPeriod = this.dataset.period;
+                    updateChart();
+                });
+            });
+            
+            // 页面加载时自动聚焦到输入框
+            document.getElementById('weightInput').focus();
+        }
+        
+        // 页面加载完成后初始化
+        document.addEventListener('DOMContentLoaded', init);
+    </script>
+</body>
+</html>
